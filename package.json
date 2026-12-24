@@ -1,0 +1,12 @@
+{
+  "name": "quentrade-quant-skills",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync.js",
+    "test": "node scripts/sync.js --check && node test/installer.test.js && python3 test/test_python.py"
+  },
+  "license": "MIT"
+}
