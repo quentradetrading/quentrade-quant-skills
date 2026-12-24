@@ -1,7 +1,7 @@
 # Quentrade Quant Skills
 
 [![Skills](https://img.shields.io/badge/skills-4-00ff88?style=for-the-badge&labelColor=0a0a0a)](./packages)
-![Version](https://img.shields.io/badge/version-0.1.0-00d4ff?style=for-the-badge&labelColor=0a0a0a)
+![Version](https://img.shields.io/badge/version-0.1.1-00d4ff?style=for-the-badge&labelColor=0a0a0a)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge&labelColor=0a0a0a)](./LICENSE)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=for-the-badge&logo=nodedotjs&logoColor=white&labelColor=0a0a0a)
 
@@ -68,7 +68,7 @@ quentrade-quant-backtesting install
 ```
 
 > [!NOTE]
-> Perintah `install` dijalankan terpisah karena **npm 12** memblokir *install script* secara default. Pada npm versi lama, skill otomatis terpasang saat `postinstall` dan perintah `install` tetap aman dijalankan ulang.
+> Perintah `install` dijalankan secara eksplisit agar `npm install -g` bersih tanpa peringatan `install-scripts` di npm 11/12, dan aman dijalankan ulang kapan saja.
 
 ### Pasang dari clone GitHub (sebelum terbit di npm)
 

@@ -1,6 +1,6 @@
 {
   "name": "quentrade-quant-pine-script",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Skill AI: strategi Pine Script v6 non-repaint dengan alert webhook Quentrade",
   "license": "MIT",
   "bin": {
@@ -11,9 +11,6 @@
     "lib",
     "skill"
   ],
-  "scripts": {
-    "postinstall": "node lib/postinstall.js"
-  },
   "engines": {
     "node": ">=18"
   },

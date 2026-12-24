@@ -62,49 +62,99 @@ function targets(o, home, cwd) {
 
 const owned = (dir) => fs.existsSync(path.join(dir, MARKER));
 
+function createStyler(useColor) {
+  const wrap = (code) => (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);
+  return {
+    bold: wrap('1'),
+    dim: wrap('2'),
+    green: wrap('32'),
+    cyan: wrap('36'),
+    yellow: wrap('33'),
+    red: wrap('31'),
+  };
+}
+
+function compactPath(targetPath, home) {
+  const prefix = home.endsWith(path.sep) ? home : home + path.sep;
+  return targetPath.startsWith(prefix) ? `~/${targetPath.slice(prefix.length)}` : targetPath;
+}
+
 function run(argv, env = {}) {
   const home = env.home || os.homedir();
   const cwd = env.cwd || process.cwd();
   const log = env.log || console.log;
+  const useColor = !env.log && Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+  const s = createStyler(useColor);
   const o = parse(argv);
 
   if (o.cmd === 'help') {
-    log(`${pkg.name} ${pkg.version}
-
-  ${pkg.name} install   [--agent claude,codex,cursor,opencode,antigravity,hermes,all] [--project] [--dry-run] [--force]
-  ${pkg.name} uninstall [--agent ...] [--project] [--dry-run]
-  ${pkg.name} status    [--project]`);
+    log(
+      `${s.bold(s.cyan(pkg.name))} ${s.dim(`v${pkg.version}`)}\n\n` +
+      `Perintah:\n` +
+      `  ${pkg.name} install   ${s.dim('[--agent claude,codex,cursor,opencode,antigravity,hermes,all] [--project] [--dry-run] [--force]')}\n` +
+      `  ${pkg.name} uninstall ${s.dim('[--agent ...] [--project] [--dry-run]')}\n` +
+      `  ${pkg.name} status    ${s.dim('[--project]')}`
+    );
     return 0;
   }
   if (!['install', 'uninstall', 'status'].includes(o.cmd)) throw new Error(`Perintah tidak dikenal: ${o.cmd}`);
 
+  const modeLabel = o.dryRun ? `${o.cmd} (dry-run)` : o.cmd;
+  log(`\n${s.bold(s.cyan(pkg.name))} ${s.dim(`v${pkg.version} · ${modeLabel}`)}`);
+
+  let changed = 0;
   let failed = 0;
   for (const t of targets(o, home, cwd)) {
     const dest = path.join(t.dir, pkg.name);
+    const shortDest = compactPath(dest, home);
     const exists = fs.existsSync(dest);
+    const label = t.name.padEnd(16);
+
     if (o.cmd === 'status') {
       const v = owned(dest) ? JSON.parse(fs.readFileSync(path.join(dest, MARKER), 'utf8')).version : null;
-      log(`${t.name.padEnd(18)} ${exists ? (v ? `terpasang ${v}` : 'ada, bukan dari paket ini') : 'belum terpasang'}  ${dest}`);
+      if (exists && v) {
+        log(`  ${s.green('✓')} ${label} ${s.cyan(`v${v}`.padEnd(8))} ${s.dim(shortDest)}`);
+      } else if (exists) {
+        log(`  ${s.yellow('!')} ${label} ${s.yellow('manual'.padEnd(8))} ${s.dim(shortDest)}`);
+      } else {
+        log(`  ${s.dim('·')} ${label} ${s.dim('belum'.padEnd(8))} ${s.dim(shortDest)}`);
+      }
       continue;
     }
+
     if (exists && !owned(dest) && !(o.cmd === 'install' && o.force)) {
-      log(`lewati  ${t.name}: ${dest} bukan buatan paket ini${o.cmd === 'install' ? ' (pakai --force untuk menimpa)' : ''}`);
+      log(`  ${s.yellow('!')} ${label} dilewati — bukan buatan paket ini ${s.dim(o.cmd === 'install' ? '(pakai --force untuk menimpa)' : '')}`);
       failed++;
       continue;
     }
     if (o.cmd === 'uninstall' && !exists) continue;
     if (o.dryRun) {
-      log(`dry-run ${o.cmd} ${t.name}: ${dest}`);
+      log(`  ${s.dim('·')} ${label} ${s.dim(shortDest)}`);
+      changed++;
       continue;
     }
+
     fs.rmSync(dest, { recursive: true, force: true });
     if (o.cmd === 'install') {
       fs.mkdirSync(t.dir, { recursive: true });
       fs.cpSync(source, dest, { recursive: true });
       fs.writeFileSync(path.join(dest, MARKER), JSON.stringify({ name: pkg.name, version: pkg.version }) + '\n');
-      log(`ok      ${t.name}: ${dest}`);
+      log(`  ${s.green('✓')} ${label} ${s.dim(shortDest)}`);
+      changed++;
     } else {
-      log(`hapus   ${t.name}: ${dest}`);
+      log(`  ${s.red('×')} ${label} ${s.dim(shortDest)}`);
+      changed++;
+    }
+  }
+
+  if (o.cmd !== 'status') {
+    if (failed) {
+      log(s.yellow(`\nSelesai dengan ${failed} target dilewati.`));
+    } else if (changed === 0 && o.cmd === 'uninstall') {
+      log(s.dim('\nTidak ada skill terpasang yang perlu dihapus.'));
+    } else {
+      const verb = o.dryRun ? 'simulasi selesai' : o.cmd === 'install' ? 'terpasang' : 'dihapus';
+      log(s.dim(`\nSelesai: ${changed} target ${verb}.`));
     }
   }
   return failed ? 2 : 0;

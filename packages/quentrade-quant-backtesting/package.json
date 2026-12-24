@@ -1,6 +1,6 @@
 {
   "name": "quentrade-quant-backtesting",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Skill AI: backtesting dan validasi statistik strategi kripto (walk-forward, Deflated Sharpe)",
   "license": "MIT",
   "bin": {
@@ -11,9 +11,6 @@
     "lib",
     "skill"
   ],
-  "scripts": {
-    "postinstall": "node lib/postinstall.js"
-  },
   "engines": {
     "node": ">=18"
   },
